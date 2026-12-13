@@ -8,10 +8,10 @@
     "development": "en",
     "supported": [
       "Base",
+      "es-419",
     ],
   },
   "files": [
-    { "kind": "folder", "path": "AIDudas", "target-membership": [ "AIDudas" ] },
     { "kind": "folder", "path": "AIDudasTests", "target-membership": [ "AIDudasTests" ] },
     { "kind": "folder", "path": "AIDudasUITests", "target-membership": [ "AIDudasUITests" ] },
     {
@@ -23,6 +23,7 @@
         { "path": "<PRODUCTS>/AIDudasUITests.xctest", "id": "D21999C930CE224A00B2B6B6", "type": "wrapper.cfbundle", "index": false },
       ],
     },
+    { "kind": "folder", "path": "AIDudas", "target-membership": [ "AIDudas" ] },
   ],
   "targets": [
     {
@@ -189,6 +190,7 @@
     "SDKROOT": "iphoneos",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
+    "SWIFT_EMIT_LOC_STRINGS": "YES",
     "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
     "VALIDATE_PRODUCT[config=Release]": "YES",
   },
