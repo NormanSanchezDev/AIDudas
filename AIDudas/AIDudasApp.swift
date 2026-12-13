@@ -16,9 +16,10 @@ struct AIDudasApp: App {
 
     init() {
         let router = AppRouter()
-        self.dependencies = AppDependencies(router: router)
+        let dependencies = AppDependencies(router: router)
+        self.dependencies = dependencies
         _router = State(initialValue: router)
-        _rootViewModel = State(initialValue: RootViewModel(router: router))
+        _rootViewModel = State(initialValue: dependencies.makeRootViewModel())
     }
 
     var body: some Scene {

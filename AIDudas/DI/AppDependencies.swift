@@ -8,20 +8,32 @@
 import SwiftUI
 
 @MainActor
-public struct AppDependencies {
-    
-    let router: AppRouter
-    let orchestrator: GenerativeOrchestrator
-    let agentUseCase: AgentUseCaseImpl
-    
-    public init(router: AppRouter) {
+public final class AppDependencies {
+
+    public let router: AppRouter
+    private let orchestrator: any GenerativeOrchestrating
+    private let agentUseCase: any AgentUseCase
+
+    public init(
+        router: AppRouter,
+        orchestrator: (any GenerativeOrchestrating)? = nil,
+        agentUseCase: (any AgentUseCase)? = nil
+    ) {
+        let resolvedOrchestrator = orchestrator ?? GenerativeOrchestrator()
         self.router = router
-        self.orchestrator = GenerativeOrchestrator()
-        self.agentUseCase = AgentUseCaseImpl(generativeOrchestrator: orchestrator)
+        self.orchestrator = resolvedOrchestrator
+        self.agentUseCase = agentUseCase ?? AgentUseCaseImpl(orchestrator: resolvedOrchestrator)
     }
-    
-    public func makeChatViewModel(router: AppRouter) -> ChatViewModel {
-        return ChatViewModel(
+
+    /// The conversation shared by the chat and the response detail screens.
+    public private(set) lazy var chatViewModel: ChatViewModel = makeChatViewModel()
+
+    public func makeRootViewModel() -> RootViewModel {
+        RootViewModel(router: router)
+    }
+
+    public func makeChatViewModel() -> ChatViewModel {
+        ChatViewModel(
             router: router,
             agentUseCase: agentUseCase
         )

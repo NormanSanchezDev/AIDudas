@@ -50,7 +50,9 @@ public struct RootView: View {
         case .validation:
             validationView
         case .chat:
-            ChatView(viewModel: dependencies.makeChatViewModel(router: AppRouter()))
+            ChatView(viewModel: dependencies.chatViewModel)
+        case .responseDetail(let messageID):
+            ResponseDetailView(viewModel: dependencies.chatViewModel, messageID: messageID)
         case .error(let reason):
             errorView(for: reason)
         }

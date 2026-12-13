@@ -10,10 +10,8 @@ import Playgrounds
 #Playground {
     let orchestrator = GenerativeOrchestrator()
     print(AIAvailabilityCheck().isModelAvailable())
-    let prompt = """
-        Cuentame como te sientes hoy
-        """
-    try await orchestrator.isValid(prompt: prompt)
-    let response = try await orchestrator.generate(prompt: prompt)
-
+    let request = AgentRequest(prompt: "Crea una vista de login en SwiftUI")
+    _ = try await orchestrator.isValid(request)
+    let response = try await orchestrator.generate(request)
+    print(response.expert, response.artifacts.count, response.text)
 }

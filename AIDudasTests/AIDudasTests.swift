@@ -5,15 +5,272 @@
 //  Created by Norman Sánchez on 12/12/26.
 //
 
+import Foundation
 import Testing
 @testable import AIDudas
 
-struct AIDudasTests {
+@MainActor
+private final class MockOrchestrator: GenerativeOrchestrating {
+    var validResult = true
+    var generateResult = "Mock AI response"
+    private(set) var receivedRequests: [AgentRequest] = []
 
-    @Test func example() async throws {
-        // Write your test here and use APIs like `#expect(...)` to check expected conditions.
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    func generate(_ request: AgentRequest) async throws -> AgentResponse {
+        receivedRequests.append(request)
+        return AgentResponse(text: generateResult, expert: .technical)
     }
 
+    func isValid(_ request: AgentRequest) async throws -> Bool {
+        validResult
+    }
+}
+
+@MainActor
+private final class MockRouter: ExpertRouting {
+    var result = RoutingResult(expert: .marketing, reason: "Campaign question")
+
+    func route(_ request: AgentRequest) async throws -> RoutingResult {
+        result
+    }
+}
+
+@MainActor
+private final class MockRunner: ExpertRunning {
+    private(set) var receivedExperts: [ExpertKind] = []
+
+    func run(_ request: AgentRequest, routing: RoutingResult) async throws -> AgentResponse {
+        receivedExperts.append(routing.expert)
+        return AgentResponse(text: "Done", expert: routing.expert, routingReason: routing.reason)
+    }
+}
+
+@MainActor
+private final class MockAgentUseCase: AgentUseCase {
+    var response = AgentResponse(text: "Respuesta de prueba", expert: .technical)
+    var errorToThrow: Error?
+    private(set) var receivedRequests: [AgentRequest] = []
+
+    func generate(_ request: AgentRequest) async throws -> AgentResponse {
+        receivedRequests.append(request)
+        if let errorToThrow {
+            throw errorToThrow
+        }
+        return response
+    }
+}
+
+@MainActor
+struct AgentUseCaseTests {
+
+    @Test func callsOrchestratorWithTrimmedPrompt() async throws {
+        let orchestrator = MockOrchestrator()
+        let useCase = AgentUseCaseImpl(orchestrator: orchestrator)
+
+        let result = try await useCase.generate(AgentRequest(prompt: "  ¿Cómo funciona SwiftUI?  "))
+
+        #expect(result.text == "Mock AI response")
+        #expect(orchestrator.receivedRequests.map(\.prompt) == ["¿Cómo funciona SwiftUI?"])
+    }
+
+    @Test(arguments: [("   \n ", AgentUseCaseError.emptyPrompt), ("¿?!!", .unintelligiblePrompt)])
+    func rejectsPromptWithoutContent(prompt: String, error: AgentUseCaseError) async {
+        let orchestrator = MockOrchestrator()
+        let useCase = AgentUseCaseImpl(orchestrator: orchestrator)
+
+        await #expect(throws: error) {
+            _ = try await useCase.generate(AgentRequest(prompt: prompt))
+        }
+        #expect(orchestrator.receivedRequests.isEmpty)
+    }
+
+    @Test func rejectsPromptExceedingContextLimit() async {
+        let orchestrator = MockOrchestrator()
+        orchestrator.validResult = false
+        let useCase = AgentUseCaseImpl(orchestrator: orchestrator)
+
+        await #expect(throws: AgentUseCaseError.promptExceedsContextLimit) {
+            _ = try await useCase.generate(AgentRequest(prompt: "Un prompt muy largo"))
+        }
+        #expect(orchestrator.receivedRequests.isEmpty)
+    }
+
+    @Test func pictureWithoutTextIsValid() async throws {
+        let orchestrator = MockOrchestrator()
+        let useCase = AgentUseCaseImpl(orchestrator: orchestrator)
+
+        _ = try await useCase.generate(AgentRequest(prompt: "", imageData: Data([1])))
+
+        #expect(orchestrator.receivedRequests.first?.prompt.isEmpty == false)
+    }
+}
+
+@MainActor
+struct OrchestratorTests {
+
+    @Test func delegatesToTheRoutedExpert() async throws {
+        let runner = MockRunner()
+        let orchestrator = GenerativeOrchestrator(router: MockRouter(), runner: runner)
+
+        let response = try await orchestrator.generate(AgentRequest(prompt: "Lanza mi app"))
+
+        #expect(runner.receivedExperts == [.marketing])
+        #expect(response.routingReason == "Campaign question")
+    }
+
+    @Test func rejectsUnintelligiblePromptBeforeRunningAnExpert() async {
+        let router = MockRouter()
+        router.result = RoutingResult(expert: .technical, isUnderstandable: false)
+        let runner = MockRunner()
+        let orchestrator = GenerativeOrchestrator(router: router, runner: runner)
+
+        await #expect(throws: AgentUseCaseError.unintelligiblePrompt) {
+            _ = try await orchestrator.generate(AgentRequest(prompt: "asdkjh qweoiu"))
+        }
+        #expect(runner.receivedExperts.isEmpty)
+    }
+
+    @Test func attachedPictureGoesToTheImageAnalyzer() async throws {
+        let routing = try await OrchestratorExpert().route(AgentRequest(prompt: "Mira", imageData: Data([1])))
+
+        #expect(routing.expert == .imageAnalyzer)
+    }
+
+    @Test func tokenBudgetKeepsRoomForTheResponse() {
+        let budget = TokenBudget(contextSize: 4096)
+
+        #expect(budget.responseTokens(fixed: 500, prompt: 500) == 3096)
+        #expect(budget.responseTokens(fixed: 2000, prompt: 1500) == nil)
+    }
+
+    @Test func toolsStoreArtifactsUpToTheLimit() async throws {
+        let collector = ArtifactCollector(limit: 1)
+        let artifact = AgentArtifact(kind: .document, title: "Plan", content: "# Plan")
+
+        _ = await collector.add(artifact)
+        _ = await collector.add(artifact)
+
+        #expect(await collector.artifacts.count == 1)
+    }
+}
+
+struct RenderingTests {
+
+    @Test func parsesCodeFencesByLanguage() {
+        let blocks = MarkdownParser.blocks(from: "# Título\nTexto\n```Swift\nlet a = 1\n```\n- uno\n2. dos")
+
+        #expect(blocks == [
+            .heading(level: 1, text: "Título"),
+            .paragraph("Texto"),
+            .code(language: "swift", code: "let a = 1"),
+            .listItem(marker: "•", text: "uno"),
+            .listItem(marker: "2.", text: "dos")
+        ])
+    }
+
+    @Test func dropsCodeArtifactsAlreadyShownInTheText() {
+        let repeated = AgentArtifact(kind: .code(language: "swift"), title: "A.swift", content: "let a = 1\n")
+        let new = AgentArtifact(kind: .code(language: "swift"), title: "B.swift", content: "let b = 2")
+
+        let artifacts = [repeated, new].removingCode(shownIn: "Mira:\n```swift\nlet a = 1\n```")
+
+        #expect(artifacts == [new])
+    }
+
+    @Test func keepsUnclosedFenceAsCode() {
+        #expect(MarkdownParser.blocks(from: "```python\nprint(1)") == [.code(language: "python", code: "print(1)")])
+    }
+
+    @Test(arguments: [("¿Cómo puedo guardar datos en mi aplicación?", "es"), ("How do I save data in my app?", "en")])
+    func detectsTheResponseLanguage(prompt: String, code: String) {
+        #expect(ResponseLanguage.code(for: prompt, preferred: "es-419") == code)
+    }
+
+    @Test(arguments: ["swift", "python", "json", "sql", "html", ""])
+    func highlightingKeepsTheSource(language: String) {
+        let code = "let name = \"a \\\" b\" /* open\n# -- <!-- 0x1F \\"
+
+        let joined = SyntaxHighlighter.tokens(for: code, language: language).map(\.text).joined()
+
+        #expect(joined == code)
+    }
+
+    @Test func colorsKeywordsAndComments() {
+        let tokens = SyntaxHighlighter.tokens(for: "let a = 1 // uno", language: "swift")
+
+        #expect(tokens.first == SyntaxToken(kind: .keyword, text: "let"))
+        #expect(tokens.last == SyntaxToken(kind: .comment, text: "// uno"))
+    }
+}
+
+@MainActor
+struct ChatViewModelTests {
+
+    @Test func appendsUserMessageThenExpertResponse() async {
+        let router = AppRouter()
+        let useCase = MockAgentUseCase()
+        let dependencies = AppDependencies(router: router, agentUseCase: useCase)
+        let viewModel = dependencies.makeChatViewModel()
+
+        viewModel.prompt = "¿Cómo manejo estado en SwiftUI?"
+        await viewModel.sendMessage()
+
+        #expect(viewModel.router === router)
+        #expect(viewModel.prompt.isEmpty)
+        #expect(!viewModel.isGenerating)
+        #expect(viewModel.errorMessage == nil)
+        #expect(viewModel.messages.map(\.role) == [.user, .assistant])
+        #expect(viewModel.messages.last?.content == "Respuesta de prueba")
+        #expect(viewModel.messages.last?.response?.expert == .technical)
+    }
+
+    @Test func sendsPreviousTurnsAsHistoryAndOpensDetail() async throws {
+        let router = AppRouter()
+        let useCase = MockAgentUseCase()
+        let viewModel = ChatViewModel(router: router, agentUseCase: useCase)
+
+        viewModel.prompt = "Uno"
+        await viewModel.sendMessage()
+        viewModel.prompt = "Dos"
+        await viewModel.sendMessage()
+        let messageID = try #require(viewModel.messages.last?.id)
+        viewModel.openDetail(of: messageID)
+
+        #expect(useCase.receivedRequests.last?.history == [ConversationTurn(prompt: "Uno", answer: "Respuesta de prueba")])
+        #expect(router.current == .responseDetail(messageID: messageID))
+    }
+
+    @Test func savesGeneratedDocumentsAsFiles() async throws {
+        let useCase = MockAgentUseCase()
+        useCase.response = AgentResponse(
+            text: "Listo",
+            expert: .business,
+            artifacts: [AgentArtifact(kind: .document, title: "Plan/1", content: "# Plan")]
+        )
+        let directory = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        let viewModel = ChatViewModel(
+            router: AppRouter(),
+            agentUseCase: useCase,
+            fileStore: ArtifactFileStore(directory: directory)
+        )
+
+        viewModel.prompt = "Haz un plan"
+        await viewModel.sendMessage()
+
+        let url = try #require(viewModel.messages.last?.response?.artifacts.first?.fileURL)
+        #expect(url.lastPathComponent == "Plan1.md")
+        #expect(try String(contentsOf: url, encoding: .utf8) == "# Plan")
+    }
+
+    @Test func keepsUserMessageAndShowsErrorOnFailure() async {
+        let useCase = MockAgentUseCase()
+        useCase.errorToThrow = AgentUseCaseError.promptExceedsContextLimit
+        let viewModel = ChatViewModel(router: AppRouter(), agentUseCase: useCase)
+
+        viewModel.prompt = "Mensaje con error"
+        await viewModel.sendMessage()
+
+        #expect(viewModel.messages.map(\.content) == ["Mensaje con error"])
+        #expect(viewModel.errorMessage != nil)
+        #expect(!viewModel.isGenerating)
+    }
 }

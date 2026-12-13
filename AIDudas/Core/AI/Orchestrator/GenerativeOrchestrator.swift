@@ -9,30 +9,56 @@ import Foundation
 import FoundationModels
 
 @MainActor
-public final class GenerativeOrchestrator {
-    
-    let session: LanguageModelSession = LanguageModelSession()
-    let model = SystemLanguageModel()
-    
-    public init() {
-        
+public protocol GenerativeOrchestrating {
+    func generate(_ request: AgentRequest) async throws -> AgentResponse
+    func isValid(_ request: AgentRequest) async throws -> Bool
+}
+
+/// Analyzes a request, asks ``OrchestratorExpert`` who should answer and delegates to that expert.
+@MainActor
+public final class GenerativeOrchestrator: GenerativeOrchestrating {
+
+    private let model: SystemLanguageModel
+    private let router: any ExpertRouting
+    private let runner: any ExpertRunning
+
+    public init(
+        model: SystemLanguageModel = .default,
+        router: (any ExpertRouting)? = nil,
+        runner: (any ExpertRunning)? = nil
+    ) {
+        self.model = model
+        self.router = router ?? OrchestratorExpert(model: model)
+        self.runner = runner ?? ExpertRunner(model: model)
     }
-    
-    public func generate(prompt: String) async throws -> String {
-        let response = try await session.respond(to: prompt)
-        return response.content
+
+    public func generate(_ request: AgentRequest) async throws -> AgentResponse {
+        do {
+            let routing = try await router.route(request)
+            guard routing.isUnderstandable else {
+                throw AgentUseCaseError.unintelligiblePrompt
+            }
+            return try await runner.run(request, routing: routing)
+        } catch let error as LanguageModelError {
+            throw AgentUseCaseError(modelError: error)
+        }
     }
-    
-    public func tokenCount(prompt: String) async throws -> Int {
-        let count = try await model.tokenCount(for: prompt)
-        return count
+
+    public func isValid(_ request: AgentRequest) async throws -> Bool {
+        let count = try await model.tokenCount(for: request.prompt)
+        let budget = TokenBudget(contextSize: model.contextSize)
+        return budget.responseTokens(fixed: 0, prompt: count) != nil
     }
-    
-    public func isValid(prompt: String) async throws -> Bool {
-        let contextSize = model.contextSize
-        print("Model context size: \(contextSize)")
-        let isValid = try await tokenCount(prompt: prompt) >= contextSize
-        return !isValid
+}
+
+extension AgentUseCaseError {
+    /// Translates a model failure into a message the user can act on.
+    init(modelError: LanguageModelError) {
+        switch modelError {
+        case .contextSizeExceeded: self = .promptExceedsContextLimit
+        case .guardrailViolation, .refusal: self = .blockedByGuardrail
+        case .unsupportedLanguageOrLocale: self = .unsupportedLanguage
+        default: self = .generationFailed
+        }
     }
-    
 }
