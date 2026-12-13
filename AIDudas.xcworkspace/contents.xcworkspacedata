@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Workspace
+   version = "1.0">
+   <FileRef
+      location = "group:AIDudas/AIDudas.xcodeproj">
+   </FileRef>
+   <FileRef
+      location = "group:AICore">
+   </FileRef>
+   <FileRef
+      location = "group:AIData">
+   </FileRef>
+   <FileRef
+      location = "group:AIDesign">
+   </FileRef>
+   <FileRef
+      location = "group:AIDomain">
+   </FileRef>
+   <FileRef
+      location = "group:AIPresentation">
+   </FileRef>
+</Workspace>

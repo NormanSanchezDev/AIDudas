@@ -37,13 +37,28 @@ public final class ExpertRunner: ExpertRunning {
         brainstorm: Brainstorm?,
         feedback: String?
     ) async throws -> AgentResponse {
+        let notes = notes(brainstorm: brainstorm, feedback: feedback)
+        do {
+            return try await answer(request, routing: routing, notes: notes, toolKinds: routing.expert.toolKinds)
+        } catch is LanguageModelSession.ToolCallError {
+            return try await answer(request, routing: routing, notes: notes, toolKinds: [])
+        }
+    }
+
+    /// One attempt with the given tools. It is repeated without them when a tool call fails.
+    private func answer(
+        _ request: AgentRequest,
+        routing: RoutingResult,
+        notes: String,
+        toolKinds: [ExpertToolKind]
+    ) async throws -> AgentResponse {
         let expert = routing.expert
         let collector = ArtifactCollector()
-        let tools = expert.toolKinds.map { $0.makeTool(collector: collector) }
+        let tools = toolKinds.map { $0.makeTool(collector: collector) }
         let instructions = """
         \(BrainstormFacilitator.persona)
         \(expert.instructions)
-        \(expert.toolKinds.map(\.instruction).joined(separator: "\n"))
+        \(toolKinds.map(\.instruction).joined(separator: "\n"))
         \(ResponseLanguage.instruction(for: request.prompt))
         """
         let image = try attachmentImage(for: request)
@@ -51,7 +66,6 @@ public final class ExpertRunner: ExpertRunning {
         let fixedTokens = try await model.tokenCount(for: Instructions(instructions))
             + model.tokenCount(for: tools)
 
-        let notes = notes(brainstorm: brainstorm, feedback: feedback)
         let (prompt, promptTokens) = try await fittingPrompt(
             for: request,
             notes: notes,
@@ -141,10 +155,10 @@ public final class ExpertRunner: ExpertRunning {
             }
             .joined(separator: "\n")
         return """
-        Earlier conversation:
+        Earlier conversation, for context only:
         \(history)
 
-        Current message:
+        Answer only this message:
         \(request.prompt)
         """
     }

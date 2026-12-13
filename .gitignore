@@ -1,0 +1,48 @@
+# Agent configuration and local tooling
+.claude/
+.codex/
+.agents/
+CLAUDE.md
+AGENTS.md
+.serena/
+RTK.md
+.rtk/
+.rtk.toml
+graphify-out/
+.graphify/
+.graphifyignore
+**/.opencode/plugins/graphify.js
+
+# Local Supabase project
+supabase/
+
+# Credentials and local environment settings
+.env
+.env.*
+*.env
+.envrc
+.netrc
+.npmrc
+.pypirc
+credentials/
+credentials.*
+secrets/
+secrets.*
+[Cc]redentials.xcconfig
+[Ss]ecrets.xcconfig
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+id_rsa
+id_ed25519
+
+# Local workspace files and caches
+.DS_Store
+.ruff_cache/
+/AIDudas.xcworkspace/xcuserdata/

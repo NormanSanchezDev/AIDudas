@@ -64,14 +64,14 @@ public final class BrainstormFacilitator: Brainstorming {
     }
 
     private func brainstormPrompt(for request: AgentRequest) -> String {
-        var lines: [String] = []
+        var lines = ["Message: \(request.prompt.prefix(Self.promptCharacterLimit))"]
         if let previous = request.history.last {
-            lines.append("Previous message: \(previous.prompt.prefix(Self.contextCharacterLimit))")
+            let context = previous.prompt.prefix(Self.contextCharacterLimit)
+            lines.append("Context, only for a message that makes no sense alone: \(context)")
         }
         if request.imageData != nil {
             lines.append("A picture is attached. Do not guess what it shows.")
         }
-        lines.append("Message: \(request.prompt.prefix(Self.promptCharacterLimit))")
         return lines.joined(separator: "\n")
     }
 }

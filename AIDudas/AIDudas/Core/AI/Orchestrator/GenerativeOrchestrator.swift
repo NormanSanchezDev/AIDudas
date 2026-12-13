@@ -45,6 +45,9 @@ public final class GenerativeOrchestrator: GenerativeOrchestrating {
             guard routing.isUnderstandable else {
                 throw AgentUseCaseError.unintelligiblePrompt
             }
+            let request = routing.needsContext
+                ? request
+                : AgentRequest(prompt: request.prompt, imageData: request.imageData)
             let brainstorm = try await facilitator.brainstorm(request, routing: routing)
             let draft = try await runner.run(request, routing: routing, brainstorm: brainstorm, feedback: nil)
             return try await reviewed(draft, for: request, routing: routing, brainstorm: brainstorm)

@@ -207,6 +207,31 @@ struct OrchestratorTests {
         #expect(budget.responseTokens(fixed: 2000, prompt: 1500) == nil)
     }
 
+    @Test(arguments: [
+        ("presupuesto", true),
+        ("plan de lanzamiento", false),
+        ("Cronograma.", false),
+        ("Un plan de lanzamiento con presupuesto para mi app", false),
+        ("", false)
+    ])
+    func validatorOnlyAcceptsComplaintsAboutTheRequest(quote: String, isGrounded: Bool) {
+        let request = "Un plan de lanzamiento con presupuesto para mi app"
+
+        let answer = "Aquí está tu plan de lanzamiento"
+
+        #expect(ResponseValidator.isGrounded(quote, in: request, missingFrom: answer) == isGrounded)
+    }
+
+    @Test(arguments: [
+        ("Redacta un reporte de bug: la app se cuelga", ExpertKind.technical, ExpertKind.qa),
+        ("Encontré un error, ayúdame a documentarlo", .technical, .qa),
+        ("Arregla este error de compilación", .technical, .technical),
+        ("Mira esto", .imageAnalyzer, .design)
+    ])
+    func correctsTheRouterChoice(prompt: String, suggested: ExpertKind, expected: ExpertKind) {
+        #expect(OrchestratorExpert.expert(for: prompt, suggested: suggested) == expected)
+    }
+
     @Test func toolsStoreArtifactsUpToTheLimit() async throws {
         let collector = ArtifactCollector(limit: 1)
         let artifact = AgentArtifact(kind: .document, title: "Plan", content: "# Plan")
