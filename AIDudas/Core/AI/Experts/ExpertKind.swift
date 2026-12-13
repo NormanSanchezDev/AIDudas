@@ -15,13 +15,13 @@ public nonisolated enum ExpertKind: String, CaseIterable, Hashable, Sendable {
     /// Text the router reads to decide when this expert applies.
     public var routingDescription: String {
         switch self {
-        case .marketing: "campaigns, audiences, growth, positioning, launch plans"
+        case .marketing: "campaigns, audiences, getting users, launch plans, social media"
         case .design: "UI and UX advice, visual identity, icons, logos, illustrations, pictures"
         case .business: "business models, pricing, strategy, costs, revenue, roadmaps"
-        case .technical: "writing code, including screens and views, architecture, debugging"
-        case .qa: "test plans, test cases, unit tests, bug reports, quality"
+        case .technical: "writing app code, screens and views, architecture, crashes, debugging"
+        case .qa: "anything about testing: test cases, unit tests, bug reports, quality"
         case .imageAnalyzer: "describing or reviewing an attached picture"
-        case .copywriter: "writing or rewriting texts, slogans, emails, product copy"
+        case .copywriter: "writing or improving a text: slogans, store descriptions, emails, headlines"
         }
     }
 

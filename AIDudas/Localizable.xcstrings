@@ -19,23 +19,6 @@
         }
       }
     },
-    "chat.action.shareCode" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share code"
-          }
-        },
-        "es-419" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartir código"
-          }
-        }
-      }
-    },
     "chat.action.generateImage" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -83,6 +66,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar mensaje"
+          }
+        }
+      }
+    },
+    "chat.action.shareCode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share code"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartir código"
           }
         }
       }
@@ -359,6 +359,23 @@
         }
       }
     },
+    "detail.brainstorm" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brainstorm"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lluvia de ideas"
+          }
+        }
+      }
+    },
     "detail.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -406,6 +423,57 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Respuesta no disponible"
+          }
+        }
+      }
+    },
+    "detail.validation.complete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checked by the validator"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revisada por el validador"
+          }
+        }
+      }
+    },
+    "detail.validation.incomplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The validator found it incomplete"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El validador la encontró incompleta"
+          }
+        }
+      }
+    },
+    "detail.validation.revised" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Improved after the validator's review"
+          }
+        },
+        "es-419" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mejorada tras la revisión del validador"
           }
         }
       }

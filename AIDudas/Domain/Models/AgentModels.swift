@@ -87,6 +87,28 @@ public nonisolated struct TokenUsage: Hashable, Sendable {
     }
 }
 
+/// The facilitator's refinement of a request.
+public nonisolated struct Brainstorm: Hashable, Sendable {
+    public let goal: String
+    public let ideas: [String]
+
+    public init(goal: String, ideas: [String]) {
+        self.goal = goal
+        self.ideas = ideas
+    }
+}
+
+/// The reviewer's verdict on an answer.
+public nonisolated struct Validation: Hashable, Sendable {
+    public let isComplete: Bool
+    public let feedback: String
+
+    public init(isComplete: Bool, feedback: String = "") {
+        self.isComplete = isComplete
+        self.feedback = feedback
+    }
+}
+
 /// The answer of an expert together with its artifacts and routing details.
 public nonisolated struct AgentResponse: Hashable, Sendable {
     public let text: String
@@ -94,6 +116,10 @@ public nonisolated struct AgentResponse: Hashable, Sendable {
     public let routingReason: String
     public var artifacts: [AgentArtifact]
     public let usage: TokenUsage?
+    public var brainstorm: Brainstorm?
+    public var validation: Validation?
+    /// Whether the expert rewrote the answer after the review.
+    public var wasRevised = false
 
     public init(
         text: String,

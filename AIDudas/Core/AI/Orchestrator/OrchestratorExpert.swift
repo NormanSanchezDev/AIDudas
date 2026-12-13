@@ -84,7 +84,10 @@ public final class OrchestratorExpert: ExpertRouting {
         \(experts)
         Requests to create, write or draw something are real words, never noise.
         Icons, logos and pictures go to design. Greetings go to technical.
-        Any request for code, a view or a screen goes to technical.
+        Tests go to qa, even when they involve code.
+        Reporting or documenting a bug goes to qa. Fixing a bug goes to technical.
+        A slogan or any text to be written goes to copywriter.
+        Other requests for code, a view or a screen go to technical.
         """
     }
 

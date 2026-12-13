@@ -4,7 +4,12 @@ import FoundationModels
 
 @MainActor
 public protocol ExpertRunning {
-    func run(_ request: AgentRequest, routing: RoutingResult) async throws -> AgentResponse
+    func run(
+        _ request: AgentRequest,
+        routing: RoutingResult,
+        brainstorm: Brainstorm?,
+        feedback: String?
+    ) async throws -> AgentResponse
 }
 
 /// Answers a request with a fresh session configured for the chosen expert.
@@ -14,6 +19,8 @@ public protocol ExpertRunning {
 public final class ExpertRunner: ExpertRunning {
     private static let historyTurnLimit = 3
     private static let historyCharacterLimit = 300
+    private static let responseTokenLimit = 2048
+    private static let feedbackCharacterLimit = 300
 
     private let model: SystemLanguageModel
 
@@ -21,7 +28,15 @@ public final class ExpertRunner: ExpertRunning {
         self.model = model
     }
 
-    public func run(_ request: AgentRequest, routing: RoutingResult) async throws -> AgentResponse {
+    /// Writes the answer of the routed expert.
+    ///
+    /// - Parameter feedback: What a reviewer found missing in a previous attempt.
+    public func run(
+        _ request: AgentRequest,
+        routing: RoutingResult,
+        brainstorm: Brainstorm?,
+        feedback: String?
+    ) async throws -> AgentResponse {
         let expert = routing.expert
         let collector = ArtifactCollector()
         let tools = expert.toolKinds.map { $0.makeTool(collector: collector) }
@@ -36,8 +51,10 @@ public final class ExpertRunner: ExpertRunning {
         let fixedTokens = try await model.tokenCount(for: Instructions(instructions))
             + model.tokenCount(for: tools)
 
+        let notes = notes(brainstorm: brainstorm, feedback: feedback)
         let (prompt, promptTokens) = try await fittingPrompt(
             for: request,
+            notes: notes,
             image: image,
             fixedTokens: fixedTokens,
             budget: budget
@@ -49,7 +66,7 @@ public final class ExpertRunner: ExpertRunning {
         let session = LanguageModelSession(model: model, tools: tools, instructions: instructions)
         let response = try await session.respond(
             to: prompt,
-            options: GenerationOptions(maximumResponseTokens: responseTokens)
+            options: GenerationOptions(maximumResponseTokens: min(responseTokens, Self.responseTokenLimit))
         )
 
         return AgentResponse(
@@ -68,22 +85,29 @@ public final class ExpertRunner: ExpertRunning {
     /// Builds the prompt with history, dropping the history when it does not fit.
     private func fittingPrompt(
         for request: AgentRequest,
+        notes: String,
         image: CGImage?,
         fixedTokens: Int,
         budget: TokenBudget
     ) async throws -> (Prompt, Int) {
-        let withHistory = makePrompt(for: request, image: image, includesHistory: true)
+        let withHistory = makePrompt(for: request, notes: notes, image: image, includesHistory: true)
         let count = try await model.tokenCount(for: withHistory)
         if budget.responseTokens(fixed: fixedTokens, prompt: count) != nil {
             return (withHistory, count)
         }
 
-        let withoutHistory = makePrompt(for: request, image: image, includesHistory: false)
+        let withoutHistory = makePrompt(for: request, notes: notes, image: image, includesHistory: false)
         return (withoutHistory, try await model.tokenCount(for: withoutHistory))
     }
 
-    private func makePrompt(for request: AgentRequest, image: CGImage?, includesHistory: Bool) -> Prompt {
-        let text = includesHistory ? textWithHistory(for: request) : request.prompt
+    private func makePrompt(
+        for request: AgentRequest,
+        notes: String,
+        image: CGImage?,
+        includesHistory: Bool
+    ) -> Prompt {
+        let message = includesHistory ? textWithHistory(for: request) : request.prompt
+        let text = notes.isEmpty ? message : "\(message)\n\n\(notes)"
         guard let image else {
             return Prompt(text)
         }
@@ -91,6 +115,19 @@ public final class ExpertRunner: ExpertRunning {
             text
             Attachment(image)
         }
+    }
+
+    private func notes(brainstorm: Brainstorm?, feedback: String?) -> String {
+        var lines: [String] = []
+        if let brainstorm {
+            lines.append("Goal: \(brainstorm.goal)")
+            lines.append("Cover: \(brainstorm.ideas.joined(separator: "; "))")
+        }
+        if let feedback, !feedback.isEmpty {
+            lines.append("A reviewer found this missing: \(feedback.prefix(Self.feedbackCharacterLimit))")
+            lines.append("Give the complete answer again.")
+        }
+        return lines.joined(separator: "\n")
     }
 
     private func textWithHistory(for request: AgentRequest) -> String {

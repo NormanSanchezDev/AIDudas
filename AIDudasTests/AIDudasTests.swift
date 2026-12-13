@@ -38,9 +38,49 @@ private final class MockRouter: ExpertRouting {
 private final class MockRunner: ExpertRunning {
     private(set) var receivedExperts: [ExpertKind] = []
 
-    func run(_ request: AgentRequest, routing: RoutingResult) async throws -> AgentResponse {
+    private(set) var receivedFeedback: [String?] = []
+    var stages: StageLog?
+
+    func run(
+        _ request: AgentRequest,
+        routing: RoutingResult,
+        brainstorm: Brainstorm?,
+        feedback: String?
+    ) async throws -> AgentResponse {
+        stages?.names.append("specialist")
         receivedExperts.append(routing.expert)
+        receivedFeedback.append(feedback)
         return AgentResponse(text: "Done", expert: routing.expert, routingReason: routing.reason)
+    }
+}
+
+@MainActor
+private final class StageLog {
+    var names: [String] = []
+}
+
+@MainActor
+private final class MockFacilitator: Brainstorming {
+    var stages: StageLog?
+
+    func brainstorm(_ request: AgentRequest, routing: RoutingResult) async throws -> Brainstorm? {
+        stages?.names.append("brainstorm")
+        return Brainstorm(goal: "Launch the app", ideas: ["Audience"])
+    }
+}
+
+@MainActor
+private final class MockValidator: ResponseValidating {
+    var verdict = Validation(isComplete: true)
+    var stages: StageLog?
+
+    func validate(
+        _ request: AgentRequest,
+        brainstorm: Brainstorm?,
+        response: AgentResponse
+    ) async throws -> Validation? {
+        stages?.names.append("validator")
+        return verdict
     }
 }
 
@@ -108,13 +148,38 @@ struct AgentUseCaseTests {
 struct OrchestratorTests {
 
     @Test func delegatesToTheRoutedExpert() async throws {
+        let stages = StageLog()
         let runner = MockRunner()
-        let orchestrator = GenerativeOrchestrator(router: MockRouter(), runner: runner)
+        let facilitator = MockFacilitator()
+        let validator = MockValidator()
+        runner.stages = stages
+        facilitator.stages = stages
+        validator.stages = stages
+        let orchestrator = GenerativeOrchestrator(
+            router: MockRouter(), runner: runner, facilitator: facilitator, validator: validator
+        )
 
         let response = try await orchestrator.generate(AgentRequest(prompt: "Lanza mi app"))
 
         #expect(runner.receivedExperts == [.marketing])
         #expect(response.routingReason == "Campaign question")
+        #expect(stages.names == ["brainstorm", "specialist", "validator"])
+        #expect(response.brainstorm?.goal == "Launch the app")
+        #expect(!response.wasRevised)
+    }
+
+    @Test func incompleteAnswerIsRewrittenOnceWithTheFeedback() async throws {
+        let runner = MockRunner()
+        let validator = MockValidator()
+        validator.verdict = Validation(isComplete: false, feedback: "Add a budget")
+        let orchestrator = GenerativeOrchestrator(
+            router: MockRouter(), runner: runner, facilitator: MockFacilitator(), validator: validator
+        )
+
+        let response = try await orchestrator.generate(AgentRequest(prompt: "Lanza mi app"))
+
+        #expect(runner.receivedFeedback == [nil, "Add a budget"])
+        #expect(response.wasRevised)
     }
 
     @Test func rejectsUnintelligiblePromptBeforeRunningAnExpert() async {
