@@ -12,14 +12,14 @@ public struct ChatView: View {
     @Environment(\.colorScheme) private var colorScheme
     @FocusState private var isPromptFocused: Bool
 
-    @State private var prompt: String
-
-    public init() {
-        _prompt = State(initialValue: "")
+    @State var viewModel: ChatViewModel
+    
+    public init(viewModel: ChatViewModel) {
+        _viewModel = State(initialValue: viewModel)
     }
 
     private var canSend: Bool {
-        !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !viewModel.uiState.prompt.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var body: some View {
@@ -102,6 +102,11 @@ public struct ChatView: View {
     private var sendButton: some View {
         Button {
             isPromptFocused = false
+
+            Task {
+                try await viewModel.generate()
+            }
+            
         } label: {
             Image(systemName: "paperplane.fill")
                 .font(theme.typography.callout.weight(.semibold))
@@ -124,7 +129,7 @@ public struct ChatView: View {
     public var queryView: some View {
         TextField(
             "",
-            text: $prompt,
+            text: viewModel.uiState.prompt,
             prompt: Text(LocalizedStringKey("chat.placeholder.prompt"))
                 .font(theme.typography.body)
                 .foregroundStyle(theme.colors.textSecondary),
@@ -144,13 +149,13 @@ public struct ChatView: View {
 
 #if DEBUG
 #Preview("Light") {
-    ChatView()
+    ChatView(viewModel: ChatViewModel(router: AppRouter(), agentUseCase: AgentUseCaseImpl(generativeOrchestrator: GenerativeOrchestrator())))
         .aiTheme()
         .preferredColorScheme(.light)
 }
 
 #Preview("Dark") {
-    ChatView()
+    ChatView(viewModel: ChatViewModel(router: AppRouter(), agentUseCase: AgentUseCaseImpl(generativeOrchestrator: GenerativeOrchestrator())))
         .aiTheme()
         .preferredColorScheme(.dark)
 }
