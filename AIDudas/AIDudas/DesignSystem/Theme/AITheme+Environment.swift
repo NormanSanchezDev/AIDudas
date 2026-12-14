@@ -14,28 +14,44 @@ public extension EnvironmentValues {
 public extension AITheme {
     static let light = AITheme(
         colors: AIColors(
-            primary: Color(red: 0.15, green: 0.35, blue: 0.92),
-            secondary: Color(red: 0.36, green: 0.45, blue: 0.65),
-            background: Color(red: 0.97, green: 0.98, blue: 1.00),
+            // Verde vibrante selva iluminada (#228B5A) tomado de las hojas iluminadas del ícono
+            primary: Color(red: 0.133, green: 0.545, blue: 0.353),
+            // Cyan eléctrico (#00C8E6) del destello IA con contraste legible en fondo claro
+            secondary: Color(red: 0.000, green: 0.784, blue: 0.902),
+            // Verde menta muy luminoso y cálido (#F4FAF6) inspirado en el resplandor solar de la selva
+            background: Color(red: 0.957, green: 0.980, blue: 0.965),
+            // Blanco puro para máximo contraste con las tarjetas y burbujas
             surface: Color.white,
-            surfaceSubtle: Color(red: 0.92, green: 0.94, blue: 0.98).opacity(0.84),
-            border: Color(red: 0.36, green: 0.45, blue: 0.65).opacity(0.18),
-            textPrimary: Color(red: 0.08, green: 0.12, blue: 0.20),
-            textSecondary: Color(red: 0.40, green: 0.45, blue: 0.55),
+            // Tinte verde agua / hoja suave (#E4F3EA) para burbujas y elementos secundarios
+            surfaceSubtle: Color(red: 0.894, green: 0.953, blue: 0.918).opacity(0.85),
+            // Borde fresco en verde bosque (#1B5E3F)
+            border: Color(red: 0.106, green: 0.369, blue: 0.247).opacity(0.18),
+            // Verde bosque muy oscuro (#0D281B) para texto nítido con personalidad de marca
+            textPrimary: Color(red: 0.051, green: 0.157, blue: 0.106),
+            // Verde oliva/bosque medio (#385948) para subtítulos y metadatos
+            textSecondary: Color(red: 0.220, green: 0.349, blue: 0.282),
             onPrimary: Color.white
         )
     )
 
     static let dark = AITheme(
         colors: AIColors(
-            primary: Color(red: 0.38, green: 0.58, blue: 1.00),
-            secondary: Color(red: 0.55, green: 0.65, blue: 0.85),
-            background: Color(red: 0.045, green: 0.065, blue: 0.11),
-            surface: Color(red: 0.085, green: 0.11, blue: 0.17),
-            surfaceSubtle: Color(red: 0.13, green: 0.17, blue: 0.26).opacity(0.80),
-            border: Color(red: 0.55, green: 0.65, blue: 0.85).opacity(0.24),
-            textPrimary: Color(red: 0.95, green: 0.97, blue: 1.00),
-            textSecondary: Color(red: 0.62, green: 0.68, blue: 0.78),
+            // Verde hoja brillante (#34B37A) con alta vibrancia en modo oscuro
+            primary: Color(red: 0.204, green: 0.702, blue: 0.478),
+            // Cyan eléctrico puro (#00E5FF) del destello del perezoso
+            secondary: Color(red: 0.000, green: 0.898, blue: 1.000),
+            // Obsidiana selva nocturna (#0C1412) del ícono Dark Mode
+            background: Color(red: 0.047, green: 0.078, blue: 0.071),
+            // Pizarra bosque oscuro (#13211E) para tarjetas elevadas
+            surface: Color(red: 0.075, green: 0.129, blue: 0.118),
+            // Verde pino profundo (#1A2E2A) para superficies sutiles
+            surfaceSubtle: Color(red: 0.102, green: 0.180, blue: 0.165).opacity(0.85),
+            // Borde luminoso sutil con tinte verde-cyan
+            border: Color(red: 0.204, green: 0.702, blue: 0.478).opacity(0.24),
+            // Blanco menta muy limpio (#F2FAF6)
+            textPrimary: Color(red: 0.949, green: 0.980, blue: 0.965),
+            // Verde grisáceo claro (#8CA89B)
+            textSecondary: Color(red: 0.549, green: 0.659, blue: 0.608),
             onPrimary: Color.white
         )
     )
