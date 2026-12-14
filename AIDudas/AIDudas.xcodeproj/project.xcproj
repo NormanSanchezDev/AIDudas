@@ -11,6 +11,13 @@
       "es-419",
     ],
   },
+  "packages": [
+    { "kind": "local", "path": "../AICore" },
+    { "kind": "local", "path": "../AIData" },
+    { "kind": "local", "path": "../AIDesign" },
+    { "kind": "local", "path": "../AIDomain" },
+    { "kind": "local", "path": "../AIPresentation" },
+  ],
   "files": [
     { "kind": "folder", "path": "AIDudasTests", "target-membership": [ "AIDudasTests" ] },
     { "kind": "folder", "path": "AIDudasUITests", "target-membership": [ "AIDudasUITests" ] },
@@ -35,6 +42,12 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        { "product-name": "AIData", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIDesign", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIDomain", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIPresentation", "build-phase": { "build-phase": "frameworks" } },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
@@ -77,6 +90,12 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        { "product-name": "AICore", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIData", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIDomain", "build-phase": { "build-phase": "frameworks" } },
+        { "product-name": "AIPresentation", "build-phase": { "build-phase": "frameworks" } },
       ],
       "build-settings": {
         "BUNDLE_LOADER": "$(TEST_HOST)",

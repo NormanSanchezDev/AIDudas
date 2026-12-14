@@ -5,37 +5,28 @@
 //  Created by Norman Sánchez on 13/12/26.
 //
 
-import SwiftUI
+import AIData
+import AIDomain
+import AIPresentation
 
 @MainActor
-public final class AppDependencies {
-
-    public let router: AppRouter
-    private let orchestrator: any GenerativeOrchestrating
+final class AppDependencies {
+    let router: AppRouter
     private let agentUseCase: any AgentUseCase
 
-    public init(
-        router: AppRouter,
-        orchestrator: (any GenerativeOrchestrating)? = nil,
-        agentUseCase: (any AgentUseCase)? = nil
-    ) {
-        let resolvedOrchestrator = orchestrator ?? GenerativeOrchestrator()
+    init(router: AppRouter, agentUseCase: (any AgentUseCase)? = nil) {
         self.router = router
-        self.orchestrator = resolvedOrchestrator
-        self.agentUseCase = agentUseCase ?? AgentUseCaseImpl(orchestrator: resolvedOrchestrator)
+        self.agentUseCase = agentUseCase ?? AgentUseCaseImpl(orchestrator: GenerativeOrchestrator())
     }
 
     /// The conversation shared by the chat and the response detail screens.
-    public private(set) lazy var chatViewModel: ChatViewModel = makeChatViewModel()
+    private(set) lazy var chatViewModel = makeChatViewModel()
 
-    public func makeRootViewModel() -> RootViewModel {
-        RootViewModel(router: router)
+    func makeRootViewModel() -> RootViewModel {
+        RootViewModel(router: router, availability: AIAvailabilityCheck())
     }
 
-    public func makeChatViewModel() -> ChatViewModel {
-        ChatViewModel(
-            router: router,
-            agentUseCase: agentUseCase
-        )
+    func makeChatViewModel() -> ChatViewModel {
+        ChatViewModel(router: router, agentUseCase: agentUseCase, fileStore: ArtifactFileStore())
     }
 }

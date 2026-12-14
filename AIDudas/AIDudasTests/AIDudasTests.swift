@@ -5,8 +5,12 @@
 //  Created by Norman Sánchez on 12/12/26.
 //
 
+import AICore
+import AIDomain
+import AIPresentation
 import Foundation
 import Testing
+@testable import AIData
 @testable import AIDudas
 
 @MainActor
@@ -287,8 +291,10 @@ struct RenderingTests {
     @Test func colorsKeywordsAndComments() {
         let tokens = SyntaxHighlighter.tokens(for: "let a = 1 // uno", language: "swift")
 
-        #expect(tokens.first == SyntaxToken(kind: .keyword, text: "let"))
-        #expect(tokens.last == SyntaxToken(kind: .comment, text: "// uno"))
+        #expect(tokens.first?.kind == .keyword)
+        #expect(tokens.first?.text == "let")
+        #expect(tokens.last?.kind == .comment)
+        #expect(tokens.last?.text == "// uno")
     }
 }
 
@@ -316,7 +322,7 @@ struct ChatViewModelTests {
     @Test func sendsPreviousTurnsAsHistoryAndOpensDetail() async throws {
         let router = AppRouter()
         let useCase = MockAgentUseCase()
-        let viewModel = ChatViewModel(router: router, agentUseCase: useCase)
+        let viewModel = ChatViewModel(router: router, agentUseCase: useCase, fileStore: ArtifactFileStore())
 
         viewModel.prompt = "Uno"
         await viewModel.sendMessage()
@@ -354,7 +360,7 @@ struct ChatViewModelTests {
     @Test func keepsUserMessageAndShowsErrorOnFailure() async {
         let useCase = MockAgentUseCase()
         useCase.errorToThrow = AgentUseCaseError.promptExceedsContextLimit
-        let viewModel = ChatViewModel(router: AppRouter(), agentUseCase: useCase)
+        let viewModel = ChatViewModel(router: AppRouter(), agentUseCase: useCase, fileStore: ArtifactFileStore())
 
         viewModel.prompt = "Mensaje con error"
         await viewModel.sendMessage()
@@ -362,5 +368,36 @@ struct ChatViewModelTests {
         #expect(viewModel.messages.map(\.content) == ["Mensaje con error"])
         #expect(viewModel.errorMessage != nil)
         #expect(!viewModel.isGenerating)
+    }
+}
+
+@MainActor
+struct RootViewModelTests {
+    @Test func recheckingAvailabilityKeepsTheCurrentConversationRoute() {
+        let availability = MockAvailabilityCheck()
+        let router = AppRouter()
+        let viewModel = RootViewModel(router: router, availability: availability)
+        let detail = AppRoute.responseDetail(messageID: UUID())
+
+        viewModel.validateModelAvailability()
+        #expect(router.root == .chat)
+        router.push(detail)
+
+        viewModel.validateModelAvailability()
+        #expect(router.current == detail)
+
+        availability.reason = .modelNotReady
+        viewModel.validateModelAvailability()
+        #expect(router.current == .error(.modelNotReady))
+        #expect(router.path.isEmpty)
+    }
+}
+
+@MainActor
+private final class MockAvailabilityCheck: ModelAvailabilityChecking {
+    var reason: ModelUnavailableReason?
+
+    func unavailableReason() -> ModelUnavailableReason? {
+        reason
     }
 }
