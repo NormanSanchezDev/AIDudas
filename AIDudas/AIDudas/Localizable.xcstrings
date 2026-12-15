@@ -1,7 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "" : {},
     "chat.action.attachImage" : {
       "extractionState" : "manual",
       "localizations" : {
